@@ -28,24 +28,8 @@ user_site = os.path.expanduser("~/Library/Python/3.9/lib/python/site-packages")
 if os.path.isdir(user_site) and user_site not in sys.path:
     sys.path.insert(0, user_site)
 
-os.environ["PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK"] = "True"
-
-# Global PaddleOCR instance
-_ocr_instance = None
-
 def get_paddle_ocr():
-    global _ocr_instance
-    if _ocr_instance is not None:
-        return _ocr_instance
-    try:
-        from paddleocr import PaddleOCR
-        print("🚀 Initializing PaddleOCR (PP-OCRv6)...")
-        _ocr_instance = PaddleOCR(lang="en")
-        print("✅ PaddleOCR initialized successfully.")
-        return _ocr_instance
-    except Exception as e:
-        print(f"⚠️ PaddleOCR initialization error: {e}")
-        return None
+    return None
 
 def call_qwen_cloud_vision(image_path, api_key, ocr_hints=None):
     """

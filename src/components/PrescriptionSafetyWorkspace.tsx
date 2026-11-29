@@ -161,7 +161,7 @@ export const PrescriptionSafetyWorkspace: React.FC<WorkspaceProps> = ({
                 <span>1. Vision OCR Ingestion</span>
               </div>
               <p className="text-[11px] text-[#64756D] leading-normal">
-                PaddleOCR &amp; Qwen-VL extract medication names, potencies, frequencies, and patient demographics.
+                PaliGemma &amp; MedGemma extract medication names, potencies, frequencies, and patient demographics.
               </p>
             </div>
             <div className="p-3.5 rounded-xl bg-[#F7FAF8] border border-[#E1EAE5]">
@@ -262,10 +262,10 @@ export const PrescriptionSafetyWorkspace: React.FC<WorkspaceProps> = ({
                 <button
                   onClick={onOpenUploadModal}
                   className="flex items-center gap-1.5 text-xs font-semibold text-[#075E4B] bg-[#DDF5EA] border border-[#B6E8D3] hover:bg-[#c9efdf] px-2.5 py-1.5 rounded-lg transition-all flex-shrink-0 shadow-2xs group"
-                  title="Scan prescription with PaddleOCR & Qwen-VL"
+                  title="Scan prescription with PaliGemma & MedGemma"
                 >
                   <Scan className="w-3.5 h-3.5 text-[#087F5B] group-hover:scale-110 transition-transform" />
-                  <span>Scan (PaddleOCR + Qwen-VL)</span>
+                  <span>Scan (PaliGemma + MedGemma)</span>
                 </button>
               </div>
 

@@ -87,16 +87,16 @@ class MedGemmaService:
         # 3. Compute Clinical Test Cases / Scenarios
         clinical_test_cases = cls._generate_clinical_test_cases(d_clean, generic_name, age, cr_cl, prescribed_dose)
 
-        # 4. If live Colab endpoint or Hugging Face token is provided, invoke MedGemma API
+        # 4. If live Kaggle endpoint or Hugging Face token is provided, invoke MedGemma API
         hf_token = get_hf_token()
-        colab_endpoint = os.environ.get("MEDGEMMA_API_URL") or "https://culinary-modified-compel.ngrok-free.dev/predict"
+        kaggle_endpoint = os.environ.get("KAGGLE_API_URL") or os.environ.get("MEDGEMMA_API_URL") or "https://culinary-modified-compel.ngrok-free.dev/predict"
         llm_rationale = ""
         active_model_badge = MEDGEMMA_MODEL_ID
 
-        if colab_endpoint or hf_token:
-            endpoint = colab_endpoint or f"{HF_ROUTER_URL}/{MEDGEMMA_MODEL_ID}"
+        if kaggle_endpoint or hf_token:
+            endpoint = kaggle_endpoint or f"{HF_ROUTER_URL}/{MEDGEMMA_MODEL_ID}"
             headers = {"Content-Type": "application/json", "ngrok-skip-browser-warning": "true"}
-            if hf_token and not colab_endpoint:
+            if hf_token and not kaggle_endpoint:
                 headers["Authorization"] = f"Bearer {hf_token}"
 
             try:
@@ -135,9 +135,9 @@ Do NOT modify prescribed dose. Return pure text summary.
                             llm_rationale = raw
                     else:
                         llm_rationale = raw
-                    active_model_badge = f"{MEDGEMMA_MODEL_ID} (Google Colab GPU)"
+                    active_model_badge = f"{MEDGEMMA_MODEL_ID} (Kaggle Dual-GPU)"
             except Exception as e:
-                print(f"MedGemma Colab/cloud call note: {e}")
+                print(f"MedGemma Kaggle/cloud call note: {e}")
 
         if not llm_rationale:
             llm_rationale = (

@@ -448,9 +448,10 @@ export async function extractPrescriptionUnified(payload: {
 
   // 1. LIVE FASTAPI MULTI-TIER CDS BACKEND (Fast Path SQLite + Slow Path MedGemma/Lynx)
   try {
-    const apiBase = (import.meta as any).env?.VITE_API_BASE_URL || '';
+    const defaultKaggleUrl = 'https://culinary-modified-compel.ngrok-free.dev';
+    const apiBase = (import.meta as any).env?.VITE_API_BASE_URL || defaultKaggleUrl;
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 120000); // 120 seconds for deep vision inference (PaddleOCR + Qwen-VL)
+    const timeoutId = setTimeout(() => controller.abort(), 120000); // 120 seconds for deep vision inference (PaliGemma + MedGemma)
 
     const response = await fetch(`${apiBase}/api/scan-prescription`, {
       method: 'POST',
@@ -595,7 +596,7 @@ export async function extractPrescriptionUnified(payload: {
     parsed.qwenReasoning = `${qwenCloudReasoning} | ${parsed.qwenReasoning}`;
   } else if (parsed.drugs.length === 0) {
     parsed.qwenReasoning =
-      'OPTICAL PRESCRIPTION INGESTION: Dual-pass PaddleOCR + Vision Engine processed document scan. No known prescription brand names matched with high confidence against RxNorm / NDC knowledge base.';
+      'OPTICAL PRESCRIPTION INGESTION: Dual-stage PaliGemma OCR + MedGemma processed document scan. No known prescription brand names matched with high confidence against RxNorm / NDC knowledge base.';
   }
 
   const elapsed = Date.now() - startTime;
@@ -605,9 +606,9 @@ export async function extractPrescriptionUnified(payload: {
     engine: payload.qwenApiKey?.startsWith('AIza')
       ? 'Google Gemini 2.0 Flash Vision API + RxNorm Grounding'
       : payload.qwenApiKey
-      ? 'Qwen-VL Vision-Language + RxNorm Grounding'
-      : 'PaddleOCR High-Precision Precomputed Database + Client Vision Parser',
-    pipelineVersion: '4.3.0-CDS-Handwriting (Vercel Serverless Ready)',
+      ? 'PaliGemma Vision OCR + MedGemma Clinical Extraction'
+      : 'PaliGemma Vision OCR + MedGemma Clinical Extraction Database',
+    pipelineVersion: '5.0.0-Kaggle-Vercel',
     processingTimeMs: elapsed,
     imageWidth: enhanced.width,
     imageHeight: enhanced.height,

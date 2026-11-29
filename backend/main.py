@@ -86,31 +86,21 @@ async def vision_ingest_endpoint(payload: Dict[str, Any] = Body(...)):
         raise HTTPException(status_code=500, detail=f"Vision Ingestion Failure: {str(e)}")
 
 @app.post("/api/qwen/extract")
-def qwen_extract_endpoint(payload: Dict[str, Any] = Body(...)):
+@app.post("/api/vision/extract")
+def vision_extract_endpoint(payload: Dict[str, Any] = Body(...)):
     """
-    Qwen-VL Vision-Language Direct Extraction Endpoint:
-    Processes prescription image with Qwen3.5-9B and fuses with PaddleOCR text line hints.
+    Direct Vision Extraction Endpoint (PaliGemma OCR + MedGemma Clinical Extraction).
     """
     img_b64 = payload.get("imageBase64") or payload.get("image")
     if not img_b64:
         raise HTTPException(status_code=400, detail="Missing 'imageBase64' in payload.")
 
-    from qwen_vl_service import QwenVLService
-    paddle_hints = payload.get("ocrLines") or payload.get("hints") or []
     api_key = payload.get("apiKey")
-
-    t_path = os.path.join(tempfile.gettempdir(), f"qwen_direct_{int(time.time()*1000)}.png")
-    clean_b64 = img_b64.split(",")[1] if "," in img_b64 else img_b64
     try:
-        with open(t_path, "wb") as f:
-            f.write(base64.b64decode(clean_b64))
-        result = QwenVLService.extract_with_qwen(t_path, paddle_ocr_lines=paddle_hints, api_key=api_key)
+        result = ingest_prescription_image(img_b64, api_key=api_key)
         return result
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Qwen extraction failed: {str(e)}")
-    finally:
-        if os.path.isfile(t_path):
-            os.remove(t_path)
+        raise HTTPException(status_code=500, detail=f"Vision extraction failed: {str(e)}")
 
 @app.post("/api/coderx/rules")
 def coderx_rules_endpoint(req: CodeRxRuleRequest):
@@ -308,7 +298,7 @@ def scan_prescription_backward_compat(req: PrescriptionEvaluateRequest):
         "route_taken": evaluated_result["route_taken"],
         "lynx_hallucination_verdicts": evaluated_result.get("lynx_hallucination_verdicts"),
         "legal_disclaimer": LEGAL_DISCLAIMER,  # CONVERGENCE HARDCODED INJECTION
-        "qwenReasoning": f"{ocr_json.get('qwenReasoning', 'PaddleOCR PP-OCRv6 + Qwen-VL Vision Extracted')} | ROUTE: {evaluated_result['route_taken']} | DISCLAIMER: {LEGAL_DISCLAIMER}"
+        "qwenReasoning": f"{ocr_json.get('qwenReasoning', 'PaliGemma OCR + MedGemma Clinical Extracted')} | ROUTE: {evaluated_result['route_taken']} | DISCLAIMER: {LEGAL_DISCLAIMER}"
     }
 
 @app.get("/api/golden-drugs")

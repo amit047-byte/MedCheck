@@ -759,7 +759,7 @@ export const PrescriptionCheckerPage: React.FC = () => {
               Drop synthetic Rx or click to browse
             </p>
             <p className="mt-1 max-w-xs text-xs text-secondary-foreground leading-relaxed">
-              Parses de-identified HL7 FHIR bundles, e-Prescribing payloads, or clinical vision scans via Colab GPU PaddleOCR
+              Parses de-identified HL7 FHIR bundles, e-Prescribing payloads, or clinical vision scans via Kaggle GPU PaliGemma + MedGemma
             </p>
 
             <button

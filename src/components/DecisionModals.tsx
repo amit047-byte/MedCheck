@@ -359,7 +359,7 @@ export const PatientSwitcherModal: React.FC<PatientModalProps> = ({
 };
 
 
-/* ================= 4. PADDLEOCR + QWEN-VL PRESCRIPTION EXTRACTION STUDIO ================= */
+/* ================= 4. PALIGEMMA + MEDGEMMA PRESCRIPTION EXTRACTION STUDIO ================= */
 interface UploadModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -936,7 +936,7 @@ export const PrescriptionUploadModal: React.FC<UploadModalProps> = ({
                       Processing Prescription Scan...
                     </h3>
                     <p className="text-xs text-secondary-foreground max-w-sm mx-auto leading-relaxed">
-                      PaddleOCR segmenting text tokens &amp; Qwen-VL matching active pharmaceutical ingredients via Colab GPU pipeline...
+                      PaliGemma segmenting text tokens &amp; MedGemma matching active pharmaceutical ingredients via Kaggle GPU pipeline...
                     </p>
                   </div>
                 ) : (
@@ -948,7 +948,7 @@ export const PrescriptionUploadModal: React.FC<UploadModalProps> = ({
                       Ready for Clinical Extraction
                     </h3>
                     <p className="text-xs text-secondary-foreground max-w-md mx-auto leading-relaxed">
-                      Upload a prescription scan above to begin. PaddleOCR and Qwen-VL will extract active drugs, patient allergy context, and calculate safety findings.
+                      Upload a prescription scan above to begin. PaliGemma and MedGemma will extract active drugs, patient allergy context, and calculate safety findings.
                     </p>
                     <button
                       type="button"

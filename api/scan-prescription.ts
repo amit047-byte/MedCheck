@@ -488,14 +488,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
     }
 
-    // 1.5 KAGGLE / COLAB DUAL-VISION GPU ENDPOINT (PaliGemma + MedGemma)
-    const colabUrl = process.env.KAGGLE_API_URL || process.env.COLAB_VISION_URL || '';
-    if (colabUrl && imageBase64) {
+    // 1.5 KAGGLE DUAL-VISION GPU ENDPOINT (PaliGemma + MedGemma)
+    const kaggleUrl = process.env.KAGGLE_API_URL || 'https://culinary-modified-compel.ngrok-free.dev';
+    if (kaggleUrl && imageBase64) {
       try {
-        const targetEndpoint = colabUrl.endsWith('/api/scan-prescription') || colabUrl.endsWith('/ocr-vision')
-          ? colabUrl
-          : `${colabUrl.replace(/\/$/, '')}/api/scan-prescription`;
-        const colabResp = await fetch(targetEndpoint, {
+        const targetEndpoint = kaggleUrl.endsWith('/api/scan-prescription') || kaggleUrl.endsWith('/ocr-vision')
+          ? kaggleUrl
+          : `${kaggleUrl.replace(/\/$/, '')}/api/scan-prescription`;
+        const kaggleResp = await fetch(targetEndpoint, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -503,8 +503,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           },
           body: JSON.stringify({ imageBase64 })
         });
-        if (colabResp.ok) {
-          const cData = await colabResp.json();
+        if (kaggleResp.ok) {
+          const cData = await kaggleResp.json();
           if (cData && (cData.drugs?.length > 0 || cData.ocrLines?.length > 0)) {
             const groundedDrugs = (cData.drugs || []).map((d: any) =>
               groundDrugToRxNorm(d.name || '', d.dose || '', d.frequency || '', d.route || 'PO')
@@ -550,8 +550,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
             return res.status(200).json(formatUnifiedCdsResponse({
               success: true,
-              engine: 'Google Colab Dual-Vision GPU (PP-OCRv6 + Qwen-2.5-VL-7B) + RxNorm Grounding',
-              pipelineVersion: '5.0.0-Colab-Vercel',
+              engine: 'Kaggle Dual-GPU (PaliGemma Vision OCR + MedGemma Clinical Extraction) + RxNorm Grounding',
+              pipelineVersion: '5.0.0-Kaggle-Vercel',
               imageWidth: 800,
               imageHeight: 1000,
               ocrLines: cData.ocrLines || [],
@@ -564,12 +564,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
                   })),
               patient: patientData,
               drugs: groundedDrugs,
-              qwenReasoning: cData.reasoning || 'Google Colab Qwen-2.5-VL-7B Multimodal Handwriting Transcription'
+              qwenReasoning: cData.reasoning || cData.qwenReasoning || 'Kaggle Dual-GPU PaliGemma Vision OCR + MedGemma Clinical Extraction'
             }, startTime));
           }
         }
-      } catch (cErr) {
-        console.warn('Colab serverless fetch note (falling back to cloud vision):', cErr);
+      } catch (kErr) {
+        console.warn('Kaggle serverless fetch note (falling back to cloud vision):', kErr);
       }
     }
 
