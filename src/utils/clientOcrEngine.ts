@@ -456,7 +456,8 @@ export async function extractPrescriptionUnified(payload: {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Bypass-Tunnel-Reminder': 'true'
+        'Bypass-Tunnel-Reminder': 'true',
+        'ngrok-skip-browser-warning': 'true'
       },
       body: JSON.stringify({
         ...payload,

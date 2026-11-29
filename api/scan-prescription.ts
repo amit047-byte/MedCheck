@@ -488,11 +488,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
     }
 
-    // 1.5 GOOGLE COLAB DUAL-VISION GPU ENDPOINT (PP-OCRv6 + Qwen-2.5-VL-7B)
-    const colabUrl = process.env.COLAB_VISION_URL || 'https://culinary-modified-compel.ngrok-free.dev/ocr-vision';
+    // 1.5 KAGGLE / COLAB DUAL-VISION GPU ENDPOINT (PaliGemma + MedGemma)
+    const colabUrl = process.env.KAGGLE_API_URL || process.env.COLAB_VISION_URL || '';
     if (colabUrl && imageBase64) {
       try {
-        const colabResp = await fetch(colabUrl, {
+        const targetEndpoint = colabUrl.endsWith('/api/scan-prescription') || colabUrl.endsWith('/ocr-vision')
+          ? colabUrl
+          : `${colabUrl.replace(/\/$/, '')}/api/scan-prescription`;
+        const colabResp = await fetch(targetEndpoint, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
