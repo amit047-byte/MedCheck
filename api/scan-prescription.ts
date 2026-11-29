@@ -420,7 +420,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     // 1.5 KAGGLE DUAL-VISION GPU ENDPOINT (PaliGemma + MedGemma)
-    const kaggleUrl = process.env.KAGGLE_API_URL || 'https://culinary-modified-compel.ngrok-free.dev';
+    const kaggleUrl = process.env.KAGGLE_API_URL || 'https://rrp-human-behaviour-reproduction.trycloudflare.com';
     if (kaggleUrl && imageBase64) {
       try {
         const targetEndpoint = kaggleUrl.endsWith('/api/scan-prescription') || kaggleUrl.endsWith('/ocr-vision')

@@ -454,8 +454,8 @@ export async function extractPrescriptionUnified(payload: {
   }
   // Local backend proxy (Vite -> FastAPI)
   endpointsToTry.push('/api/scan-prescription');
-  // Direct Kaggle ngrok tunnel
-  endpointsToTry.push('https://culinary-modified-compel.ngrok-free.dev/api/scan-prescription');
+  // Direct Kaggle Cloudflare tunnel
+  endpointsToTry.push('https://rrp-human-behaviour-reproduction.trycloudflare.com/api/scan-prescription');
 
   for (const endpoint of endpointsToTry) {
     try {
