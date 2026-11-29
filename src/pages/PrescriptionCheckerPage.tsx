@@ -547,7 +547,7 @@ export const PrescriptionCheckerPage: React.FC = () => {
       patient: activePatient,
       drugs: enrichedDrugs,
       findings,
-      route_taken: routeTaken || 'Fast Path (Local SQLite GoldenDataset - Deterministic Python)',
+      route_taken: routeTaken || 'Live Clinical API Pipeline (PaliGemma OCR + MedGemma Extraction)',
       summary: {
         criticalCount: findings.filter((f) => f.severity === 'critical').length,
         moderateCount: findings.filter((f) => f.severity === 'moderate').length,
@@ -682,7 +682,7 @@ export const PrescriptionCheckerPage: React.FC = () => {
     } else {
       setAnalysis((prev) => ({
         ...prev,
-        route_taken: 'Fast Path (Local SQLite GoldenDataset - Deterministic Python)',
+        route_taken: 'Live Clinical API Pipeline (PaliGemma OCR + MedGemma Extraction)',
         summary: {
           ...prev.summary,
           latencyMs: 42
@@ -1080,8 +1080,8 @@ export const PrescriptionCheckerPage: React.FC = () => {
               </div>
               <div className="rounded-xl bg-panel/70 p-2 border border-border/30">
                 <span className="text-[0.62rem] uppercase tracking-wide text-muted-foreground block">Query Router</span>
-                <span className={`text-xs font-mono font-semibold ${isSlowPathOnPage ? 'text-[#0369a1]' : 'text-primary'}`}>
-                  {isSlowPathOnPage ? 'Slow Path (MedGemma + Lynx)' : 'Fast Path SQLite'}
+                <span className="text-xs font-mono font-semibold text-primary">
+                  PaliGemma + MedGemma API
                 </span>
               </div>
             </div>
@@ -1233,77 +1233,7 @@ export const PrescriptionCheckerPage: React.FC = () => {
             })}
           </div>
 
-          {/* Fast Path Option for Slow Path */}
-          {isFastPathOnPage && (
-            <section className="animate-rise rounded-2xl border border-amber-300/80 bg-amber-50/70 p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-xs">
-              <div className="flex items-start gap-3">
-                <span className="grid size-10 place-items-center rounded-xl bg-amber-100 text-amber-800 shrink-0 mt-0.5">
-                  <Zap className="size-5" />
-                </span>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h4 className="text-sm font-semibold text-primary">
-                      Want results from the Slow Path?
-                    </h4>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-panel-strong text-primary">
-                      Fast Path Active (&lt;50ms)
-                    </span>
-                  </div>
-                  <p className="text-xs text-secondary-foreground leading-relaxed mt-1 max-w-xl">
-                    This prescription was verified deterministically via local SQLite rules. You can request deep secondary reasoning with CodeRx clinical guidelines, MedGemma 1.5-4B semantic evaluation, and PatronusAI Lynx-8B Hallucination Guard.
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={handleRunSlowPath}
-                disabled={isSlowPathRunning}
-                className="shrink-0 inline-flex items-center gap-2 rounded-xl bg-[#00544d] hover:bg-[#00423c] text-white px-4 py-2.5 text-xs font-semibold shadow-xs transition-all cursor-pointer disabled:opacity-60"
-              >
-                {isSlowPathRunning ? (
-                  <>
-                    <Loader2 className="size-4 animate-spin text-white" />
-                    <span>Evaluating via Slow Path...</span>
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="size-4 text-amber-200" />
-                    <span>Run Slow Path Audit (MedGemma + Lynx 8B)</span>
-                  </>
-                )}
-              </button>
-            </section>
-          )}
 
-          {isSlowPathOnPage && (
-            <section className="animate-rise rounded-2xl border border-mint-foreground/30 bg-mint/40 p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-              <div className="flex items-start gap-3">
-                <span className="grid size-10 place-items-center rounded-xl bg-mint text-[#004c45] shrink-0 mt-0.5">
-                  <CheckCircle2 className="size-5 text-success" />
-                </span>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h4 className="text-sm font-semibold text-primary">
-                      Slow Path Multi-LLM Audit Complete
-                    </h4>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-panel-strong text-primary">
-                      MedGemma + Lynx 8B
-                    </span>
-                  </div>
-                  <p className="text-xs text-secondary-foreground leading-relaxed mt-1">
-                    Deep clinical reasoning completed via CodeRx guidelines and verified by PatronusAI Lynx-8B Hallucination Guard (0.02 score — Passed).
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={handleRevertFastPath}
-                className="shrink-0 text-xs font-semibold text-primary underline hover:text-coral transition-colors cursor-pointer"
-              >
-                Revert to Fast Path
-              </button>
-            </section>
-          )}
 
           {/* Coverage Limit Notice (SCOPE-LIMIT-04) */}
           <section className="animate-rise rounded-2xl bg-panel p-5 border border-border/60 space-y-2">

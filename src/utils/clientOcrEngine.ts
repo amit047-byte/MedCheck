@@ -446,109 +446,49 @@ export async function extractPrescriptionUnified(payload: {
     }
   }
 
-  // 1. LIVE FASTAPI MULTI-TIER CDS BACKEND (Fast Path SQLite + Slow Path MedGemma/Lynx)
-  try {
-    const defaultKaggleUrl = 'https://culinary-modified-compel.ngrok-free.dev';
-    const apiBase = (import.meta as any).env?.VITE_API_BASE_URL || defaultKaggleUrl;
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 120000); // 120 seconds for deep vision inference (PaliGemma + MedGemma)
-
-    const response = await fetch(`${apiBase}/api/scan-prescription`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Bypass-Tunnel-Reminder': 'true',
-        'ngrok-skip-browser-warning': 'true'
-      },
-      body: JSON.stringify({
-        ...payload,
-        forceSlowPath: Boolean(payload.forceSlowPath),
-        qwenApiKey: payload.qwenApiKey || undefined
-      }),
-      signal: controller.signal
-    });
-    clearTimeout(timeoutId);
-
-    if (response.ok) {
-      const data = await response.json();
-      if (data && data.success) {
-        return data as ExtractionResult;
-      }
-    }
-  } catch (backendErr) {
-    console.warn('Live backend CDS endpoint unavailable, falling back to local dataset engine:', backendErr);
+  // 1. LIVE UNIFIED CDS API (PaliGemma Vision OCR + MedGemma Clinical Extraction)
+  const endpointsToTry: string[] = [];
+  const configuredBase = (import.meta as any).env?.VITE_API_BASE_URL;
+  if (configuredBase && configuredBase.trim()) {
+    endpointsToTry.push(`${configuredBase.replace(/\/$/, '')}/api/scan-prescription`);
   }
+  // Local backend proxy (Vite -> FastAPI)
+  endpointsToTry.push('/api/scan-prescription');
+  // Direct Kaggle ngrok tunnel
+  endpointsToTry.push('https://culinary-modified-compel.ngrok-free.dev/api/scan-prescription');
 
-  // 2. FAST CLIENT-SIDE MD5 FINGERPRINT MATCH (Instant zero-latency benchmark recognition)
-  if (payload.imageBase64) {
+  for (const endpoint of endpointsToTry) {
     try {
-      const md5Hash = calculateMd5(payload.imageBase64);
-      if (HASH_MAP[md5Hash]) {
-        const dbKey = HASH_MAP[md5Hash];
-        const db = await loadOcrDatabase();
-        if (db[dbKey]) {
-          return enrichWithConvergence(db[dbKey]);
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 60000);
+
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Bypass-Tunnel-Reminder': 'true',
+          'ngrok-skip-browser-warning': 'true'
+        },
+        body: JSON.stringify({
+          ...payload,
+          qwenApiKey: payload.qwenApiKey || undefined
+        }),
+        signal: controller.signal
+      });
+      clearTimeout(timeoutId);
+
+      if (response.ok) {
+        const data = await response.json();
+        if (data && data.success) {
+          return data as ExtractionResult;
         }
       }
-    } catch (hashErr) {
-      console.warn('Client hash check note:', hashErr);
+    } catch (backendErr) {
+      console.warn(`API endpoint ${endpoint} note:`, backendErr);
     }
   }
 
-  // 3. CHECK PRECOMPUTED HIGH-PRECISION OCR DATABASE
-  const db = await loadOcrDatabase();
-
-  // Direct sample ID lookup
-  if (sampleId && db[sampleId]) {
-    return enrichWithConvergence(db[sampleId]);
-  }
-
-  // Direct filename match
-  for (const [key, val] of Object.entries(db)) {
-    if (fileName && (fileName.includes(key) || (sampleId && sampleId.includes(key)))) {
-      return enrichWithConvergence(val);
-    }
-  }
-
-  // Check known benchmark keywords
-  if (
-    fileName.includes('white_tusk') ||
-    fileName.includes('sachin_sansare') ||
-    fileName.includes('dental') ||
-    fileName.includes('f1784240') ||
-    fileName.includes('09915f81') ||
-    sampleId.includes('white_tusk') ||
-    sampleId.includes('sachin_sansare')
-  ) {
-    if (db['sample_rx_white_tusk_dental']) return enrichWithConvergence(db['sample_rx_white_tusk_dental']);
-    if (db['white_tusk']) return enrichWithConvergence(db['white_tusk']);
-  }
-  if (fileName.includes('warfarin') || sampleId.includes('warfarin')) {
-    if (db['warfarin_fluconazole']) return enrichWithConvergence(db['warfarin_fluconazole']);
-  }
-  if (fileName.includes('apixaban') || sampleId.includes('apixaban') || fileName.includes('celecoxib')) {
-    if (db['apixaban_celecoxib']) return enrichWithConvergence(db['apixaban_celecoxib']);
-  }
-  if (fileName.includes('augmentin') || sampleId.includes('augmentin') || fileName.includes('ketorolac')) {
-    if (db['augmentin_ketorolac']) return enrichWithConvergence(db['augmentin_ketorolac']);
-  }
-  if (
-    fileName.includes('afsar') ||
-    fileName.includes('rehan') ||
-    fileName.includes('thaher') ||
-    fileName.includes('shaheen') ||
-    fileName.includes('gastroenteritis') ||
-    fileName.includes('zenflox') ||
-    fileName.includes('3e97f129') ||
-    sampleId.includes('afsar') ||
-    sampleId.includes('rehan') ||
-    sampleId.includes('zenflox')
-  ) {
-    if (db['sample_rx_afsar_polyclinic']) return enrichWithConvergence(db['sample_rx_afsar_polyclinic']);
-    if (db['afsar_polyclinic']) return enrichWithConvergence(db['afsar_polyclinic']);
-  }
-
-  // 4. CLIENT-SIDE MULTIMODAL INGESTION & PROCESSING
+  // 2. CLIENT-SIDE FALLBACK (Only used if network is completely offline)
   let imageSource = payload.imageBase64 || '';
   if (!imageSource && sampleId) {
     imageSource = sampleId.startsWith('page_')

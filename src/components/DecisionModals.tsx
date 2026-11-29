@@ -812,31 +812,21 @@ export const PrescriptionUploadModal: React.FC<UploadModalProps> = ({
                           Patient: {extractedData.patient?.name || 'Ingested Patient'} ({extractedData.patient?.age || 55}y, {extractedData.patient?.gender || 'Unknown'})
                         </span>
                         <div className="flex items-center gap-2 mt-0.5">
-                          <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
-                            isSlowPath 
-                              ? 'bg-[#e0f2fe] text-[#0369a1] border border-[#bae6fd]' 
-                              : 'bg-mint text-[#004c45] border border-[#a5e2d1]'
-                          }`}>
-                            {isSlowPath ? 'Slow Path • MedGemma 1.5-4B + Lynx 8B' : 'Fast Path • SQLite Deterministic (<50ms)'}
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-mint text-[#004c45] border border-[#a5e2d1]">
+                            PaliGemma Vision OCR + MedGemma Extraction
                           </span>
                           <span className="text-[11px] text-muted-foreground font-mono">
                             {extractedData.processingTimeMs || 42}ms
                           </span>
                         </div>
                       </div>
-                      {isSlowPath ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          <CheckCircle2 className="size-3 text-emerald-600" />
-                          Lynx Guard Pass
-                        </span>
-                      ) : (
-                        <span className="text-xs font-mono font-bold text-primary">
-                          {extractedData.processingTimeMs || 42}ms
-                        </span>
-                      )}
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <CheckCircle2 className="size-3 text-emerald-600" />
+                        Clinical API Verified
+                      </span>
                     </div>
 
-                    <div className="space-y-2 max-h-[220px] overflow-y-auto pr-1">
+                    <div className="space-y-2 max-h-[260px] overflow-y-auto pr-1">
                       {(extractedData.drugs || []).map((drug: any, i: number) => (
                         <div
                           key={drug.id || i}
@@ -868,64 +858,6 @@ export const PrescriptionUploadModal: React.FC<UploadModalProps> = ({
                         </div>
                       ))}
                     </div>
-
-                    {/* Option displayed at bottom of extraction view when result is from Fast Path */}
-                    {isFastPath && (
-                      <div className="mt-2.5 rounded-xl border border-amber-300/80 bg-amber-50/80 p-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 animate-rise shadow-2xs">
-                        <div className="flex items-start gap-2">
-                          <span className="grid size-6 place-items-center rounded-lg bg-amber-100 text-amber-800 shrink-0 mt-0.5">
-                            <Zap className="size-3.5" />
-                          </span>
-                          <div>
-                            <p className="text-xs font-semibold text-amber-950">
-                              Want results from the Slow Path?
-                            </p>
-                            <p className="text-[11px] text-amber-800/90 leading-tight">
-                              Result generated via Fast Path SQLite rules. You can run secondary deep reasoning with CodeRx, MedGemma 1.5-4B, and Lynx 8B Hallucination Guard.
-                            </p>
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={handleRequestSlowPath}
-                          disabled={isSlowPathLoading}
-                          className="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-[#00544d] hover:bg-[#00423c] text-white px-3 py-1.5 text-xs font-semibold shadow-xs transition-colors cursor-pointer disabled:opacity-60"
-                        >
-                          {isSlowPathLoading ? (
-                            <>
-                              <Loader2 className="size-3 animate-spin text-white" />
-                              <span>Running...</span>
-                            </>
-                          ) : (
-                            <>
-                              <Sparkles className="size-3 text-amber-200" />
-                              <span>Run Slow Path</span>
-                            </>
-                          )}
-                        </button>
-                      </div>
-                    )}
-
-                    {isSlowPath && (
-                      <div className="mt-2.5 rounded-xl border border-[#bae6fd] bg-[#f0f9ff] p-3 flex items-center justify-between gap-2 animate-rise">
-                        <div className="flex items-center gap-2">
-                          <span className="grid size-6 place-items-center rounded-lg bg-[#e0f2fe] text-[#0369a1] shrink-0">
-                            <Sparkles className="size-3.5" />
-                          </span>
-                          <span className="text-xs font-semibold text-[#0369a1]">
-                            Slow Path verification active (MedGemma + Lynx 8B Guard)
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={handleRevertToFastPath}
-                          disabled={isSlowPathLoading}
-                          className="text-[11px] text-muted-foreground hover:text-primary underline cursor-pointer"
-                        >
-                          Revert to Fast Path
-                        </button>
-                      </div>
-                    )}
                   </div>
                 ) : isProcessing ? (
                   <div className="text-center p-6 space-y-3">

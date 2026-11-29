@@ -1,9 +1,9 @@
 """
-MedCheck Kaggle Dual-Stage Prescription Extraction Pipeline (Vercel-Ready)
-- Stage 1: PaliGemma (Vision OCR) - Public weights
+MedCheck Kaggle Dual-Stage Prescription Extraction Pipeline (Unified API - No Fast/Slow Path)
+- Stage 1: PaliGemma (Vision OCR) - Open weights
 - Stage 2: MedGemma (Clinical Reasoning) - Gated (HF_TOKEN)
-- FastAPI with full CORS configured for Vercel deployments
-- Pyngrok HTTPS tunnel with automatic Vercel environment output
+- FastAPI with full CORS configured for Vercel & local deployments
+- Self-contained device detection (eliminates all dev_ocr NameErrors)
 """
 
 import os
@@ -53,19 +53,23 @@ if NGROK_AUTH_TOKEN and NGROK_AUTH_TOKEN != "your_ngrok_token_here":
 # CELL 3: HARDWARE & MODELS
 # ---------------------------------------------------------------------------
 num_gpus = torch.cuda.device_count()
-device_paligemma = "cuda:0" if num_gpus > 0 else "cpu"
-device_medgemma = "cuda:1" if num_gpus > 1 else ("cuda:0" if num_gpus > 0 else "cpu")
+dev_ocr = "cuda:0" if num_gpus > 0 else "cpu"
+dev_llm = "cuda:1" if num_gpus > 1 else dev_ocr
+device_paligemma = dev_ocr
+device_medgemma = dev_llm
 
-# PaliGemma (GPU 0)
+print(f"Allocating devices: PaliGemma -> {dev_ocr} | MedGemma -> {dev_llm}")
+
+# 1. PaliGemma (Vision OCR)
 paligemma_id = "google/paligemma-3b-mix-448"
 paligemma_processor = PaliGemmaProcessor.from_pretrained(paligemma_id)
 paligemma_model = PaliGemmaForConditionalGeneration.from_pretrained(
     paligemma_id,
     torch_dtype=torch.bfloat16 if torch.cuda.is_available() else torch.float32,
-    device_map={"": device_paligemma}
+    device_map={"": dev_ocr}
 ).eval()
 
-# MedGemma (GPU 1, 4-bit NF4)
+# 2. MedGemma (Clinical LLM)
 medgemma_id = "google/medgemma-1.5-4b-it"
 bnb_config = BitsAndBytesConfig(
     load_in_4bit=True,
@@ -78,20 +82,24 @@ medgemma_model = AutoModelForCausalLM.from_pretrained(
     medgemma_id,
     token=HF_TOKEN,
     quantization_config=bnb_config if torch.cuda.is_available() else None,
-    device_map={"": device_medgemma}
+    device_map={"": dev_llm}
 ).eval()
 
+print("✓ Both models loaded and pinned to GPUs.")
+
 # ---------------------------------------------------------------------------
-# CELL 4: STAGE 1 — PALIGEMMA OCR FUNCTION
+# CELL 4: STAGE 1 — PALIGEMMA OCR FUNCTION (Self-Contained Device)
 # ---------------------------------------------------------------------------
 def run_paligemma_ocr(image: Image.Image) -> List[str]:
-    """Transcribes prescription text using PaliGemma."""
+    """Transcribes prescription text using PaliGemma vision model."""
     prompt = "ocr"
+    # Auto-detect device from model itself to prevent any NameError
+    device = getattr(paligemma_model, "device", None) or next(paligemma_model.parameters()).device
     inputs = paligemma_processor(
         text=prompt,
         images=image.convert("RGB"),
         return_tensors="pt"
-    ).to(device_paligemma)
+    ).to(device)
 
     with torch.no_grad():
         output = paligemma_model.generate(**inputs, max_new_tokens=512, do_sample=False)
@@ -102,19 +110,22 @@ def run_paligemma_ocr(image: Image.Image) -> List[str]:
     return [line.strip() for line in text.split("\n") if line.strip()]
 
 # ---------------------------------------------------------------------------
-# CELL 5: STAGE 2 — MEDGEMMA CLINICAL EXTRACTION FUNCTION
+# CELL 5: STAGE 2 — MEDGEMMA CLINICAL EXTRACTION (Self-Contained Device)
 # ---------------------------------------------------------------------------
 def run_medgemma_extraction(ocr_text: str) -> Dict[str, Any]:
-    """Extracts patient and drug details from OCR text using MedGemma."""
+    """Extracts structured patient demographics and medications using MedGemma."""
     prompt = (
-        "Extract prescription entities into strict JSON with keys: "
+        "Extract prescription clinical entities into strict JSON with keys: "
         '{"patient": {"name": "...", "age": 40, "gender": "Male/Female/Unknown", "conditions": [], "allergies": []}, '
         '"drugs": [{"name": "Brand", "genericName": "Molecule", "dose": "500mg", "route": "PO", "frequency": "1-0-1", "standardDose": "500-1000mg daily", "clinicalAlert": "Precautions"}]}.\n'
-        f"OCR Text:\n{ocr_text}"
+        f"Prescription OCR:\n{ocr_text}"
     )
     messages = [{"role": "user", "content": prompt}]
     prompt_str = medgemma_tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
-    inputs = medgemma_tokenizer(prompt_str, return_tensors="pt").to(device_medgemma)
+
+    # Auto-detect device from model itself to prevent any NameError
+    device = getattr(medgemma_model, "device", None) or next(medgemma_model.parameters()).device
+    inputs = medgemma_tokenizer(prompt_str, return_tensors="pt").to(device)
 
     with torch.no_grad():
         out = medgemma_model.generate(**inputs, max_new_tokens=768, temperature=0.1, do_sample=False)
@@ -126,14 +137,16 @@ def run_medgemma_extraction(ocr_text: str) -> Dict[str, Any]:
             return json.loads(match.group(0))
     except Exception:
         pass
-    return {"patient": {"name": "Prescription Patient", "age": 35, "gender": "Unknown", "conditions": [], "allergies": []}, "drugs": []}
+    return {
+        "patient": {"name": "Prescription Patient", "age": 35, "gender": "Unknown", "conditions": [], "allergies": []},
+        "drugs": []
+    }
 
 # ---------------------------------------------------------------------------
-# CELL 6: FASTAPI APPLICATION CONFIGURED FOR VERCEL
+# CELL 6: FASTAPI APPLICATION CONFIGURED FOR VERCEL & UNIFIED PIPELINE
 # ---------------------------------------------------------------------------
-app = FastAPI(title="MedCheck Kaggle API")
+app = FastAPI(title="MedCheck Kaggle Unified API")
 
-# Full CORS allowing Vercel domains (*.vercel.app, localhost, custom domains)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -145,59 +158,65 @@ app.add_middleware(
 class ScanRequest(BaseModel):
     imageBase64: Optional[str] = None
     fileName: Optional[str] = None
-    forceSlowPath: Optional[bool] = False
 
 @app.options("/{rest_of_path:path}")
-def preflight_handler():
+def handle_preflight():
     return Response(status_code=200)
 
 @app.get("/health")
 def health():
-    return {"status": "healthy", "service": "PaliGemma-MedGemma-Vercel-Ready"}
+    return {"status": "healthy", "service": "PaliGemma-MedGemma-Unified-API"}
 
 @app.post("/api/scan-prescription")
 @app.post("/ocr-vision")
 def scan_prescription(req: ScanRequest):
     start = time.time()
-    if not req.imageBase64:
-        raise HTTPException(status_code=400, detail="Missing imageBase64")
+    try:
+        if not req.imageBase64:
+            raise HTTPException(status_code=400, detail="Missing imageBase64")
 
-    raw_b64 = req.imageBase64.split("base64,")[1] if "base64," in req.imageBase64 else req.imageBase64
-    img = Image.open(io.BytesIO(base64.b64decode(raw_b64))).convert("RGB")
+        raw_b64 = req.imageBase64.split("base64,")[1] if "base64," in req.imageBase64 else req.imageBase64
+        img = Image.open(io.BytesIO(base64.b64decode(raw_b64))).convert("RGB")
 
-    ocr_lines = run_paligemma_ocr(img)
-    med_result = run_medgemma_extraction("\n".join(ocr_lines))
+        # Stage 1: PaliGemma Vision OCR
+        ocr_lines = run_paligemma_ocr(img)
+        # Stage 2: MedGemma Clinical Extraction
+        med_result = run_medgemma_extraction("\n".join(ocr_lines))
 
-    return {
-        "success": True,
-        "engine": "PaliGemma (OCR) + MedGemma (Clinical Parsing)",
-        "pipelineVersion": "v5.0-Vercel-Kaggle",
-        "processingTimeMs": int((time.time() - start) * 1000),
-        "imageWidth": img.width,
-        "imageHeight": img.height,
-        "ocrLines": ocr_lines,
-        "ocrTokens": [],
-        "patient": med_result.get("patient", {}),
-        "drugs": med_result.get("drugs", []),
-        "qwenReasoning": f"PaliGemma transcribed {len(ocr_lines)} lines; MedGemma parsed {len(med_result.get('drugs', []))} drugs.",
-        "route_taken": "Kaggle Dual GPU (PaliGemma + MedGemma)",
-        "legal_disclaimer": "AI-generated clinical extraction. Requires licensed physician review."
-    }
+        return {
+            "success": True,
+            "engine": "PaliGemma (Vision OCR) + MedGemma (Clinical Extraction)",
+            "pipelineVersion": "v5.0-Unified-Kaggle",
+            "processingTimeMs": int((time.time() - start) * 1000),
+            "imageWidth": img.width,
+            "imageHeight": img.height,
+            "ocrLines": ocr_lines,
+            "ocrTokens": [],
+            "patient": med_result.get("patient", {}),
+            "drugs": med_result.get("drugs", []),
+            "qwenReasoning": f"PaliGemma transcribed {len(ocr_lines)} lines; MedGemma parsed {len(med_result.get('drugs', []))} drugs.",
+            "route_taken": "Live Clinical API Pipeline (PaliGemma + MedGemma)",
+            "legal_disclaimer": "AI-generated clinical extraction. Requires licensed physician review."
+        }
+    except Exception as err:
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=str(err))
 
 # ---------------------------------------------------------------------------
 # CELL 7: RUN SERVER & OUTPUT VERCEL CONFIGURATION
 # ---------------------------------------------------------------------------
 def main():
-    import os
-    import threading
-    import uvicorn
-    import nest_asyncio
-    from pyngrok import ngrok
+    import sys, subprocess
+    for pkg in ["pyngrok", "uvicorn", "nest_asyncio"]:
+        try:
+            __import__(pkg)
+        except ImportError:
+            subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", pkg])
 
     nest_asyncio.apply()
     port = 8000
 
-    # Ensure auth token is configured
     try:
         if "NGROK_AUTH_TOKEN" in globals() and NGROK_AUTH_TOKEN:
             ngrok.set_auth_token(NGROK_AUTH_TOKEN)
@@ -213,13 +232,10 @@ def main():
         daemon=True
     ).start()
 
-    print("\n" + "=" * 72)
+    print("\n" + "=" * 74)
     print("🚀 LIVE NGROK API TUNNEL IS READY:")
     print(f"🔗 Public URL: {public_url}")
-    print("\n📋 VERCEL CONFIGURATION (Settings > Environment Variables):")
-    print(f"   VITE_API_BASE_URL = {public_url}")
-    print(f"   KAGGLE_API_URL    = {public_url}")
-    print("=" * 72 + "\n")
+    print("=" * 74 + "\n")
 
 if __name__ == "__main__":
     main()
