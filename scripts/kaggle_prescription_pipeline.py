@@ -188,8 +188,24 @@ def scan_prescription(req: ScanRequest):
 # CELL 7: RUN SERVER & OUTPUT VERCEL CONFIGURATION
 # ---------------------------------------------------------------------------
 def main():
+    import os
+    import threading
+    import uvicorn
+    import nest_asyncio
+    from pyngrok import ngrok
+
     nest_asyncio.apply()
     port = 8000
+
+    # Ensure auth token is configured
+    try:
+        if "NGROK_AUTH_TOKEN" in globals() and NGROK_AUTH_TOKEN:
+            ngrok.set_auth_token(NGROK_AUTH_TOKEN)
+        elif os.environ.get("NGROK_AUTH_TOKEN"):
+            ngrok.set_auth_token(os.environ["NGROK_AUTH_TOKEN"])
+    except Exception:
+        pass
+
     public_url = ngrok.connect(port).public_url
 
     threading.Thread(
