@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prescription upload – 5s demo</title>
+<style>
+:root{--bg:#fbf6ee;--surface:#fff;--panel:#f4efe8;--strip:#ece7e0;--ink:#1f3d39;--muted:#6b6a64;--line:#e6dccd;--brand:#1f5f57;--brandink:#fff;--tint:#e3efeb;--ok:#1f6f5c;--okbg:#d9ece5;--warn:#b4501f;--warnbg:#fde3d3;--bad:#a8341f;--badbg:#f9d5cf;--coral:#e8704f;--glow1:rgba(120,200,190,.25);--glow2:rgba(255,160,130,.22);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1716;--surface:#132523;--ink:#e6f4f2;--muted:#8fb0ac;--line:#244240;--brand:#2ccdbd;--brandink:#04201d;--tint:#17403c;--ok:#5fe0a0;--okbg:#11382a;--warn:#ffc766;--warnbg:#3b2d0e;--bad:#ff8f86;--badbg:#411b19}}
+:root[data-theme="dark"]{--bg:#0b1716;--surface:#132523;--ink:#e6f4f2;--muted:#8fb0ac;--line:#244240;--brand:#2ccdbd;--brandink:#04201d;--tint:#17403c;--ok:#5fe0a0;--okbg:#11382a;--warn:#ffc766;--warnbg:#3b2d0e;--bad:#ff8f86;--badbg:#411b19}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16110e;--surface:#241d19;--panel:#2d2520;--strip:#382e27;--ink:#f3ece3;--muted:#b3a79a;--line:#3d332b;--brand:#6fc3b3;--brandink:#0f1d1a;--tint:#27403b;--ok:#7fd8b8;--okbg:#1d3b32;--warn:#ffa27d;--warnbg:#4a2a1d;--bad:#ff8f80;--badbg:#4d2420;--coral:#ff8a62;--glow1:rgba(111,195,179,.14);--glow2:rgba(255,138,98,.12)}}
+:root[data-theme="dark"]{--bg:#16110e;--surface:#241d19;--panel:#2d2520;--strip:#382e27;--ink:#f3ece3;--muted:#b3a79a;--line:#3d332b;--brand:#6fc3b3;--brandink:#0f1d1a;--tint:#27403b;--ok:#7fd8b8;--okbg:#1d3b32;--warn:#ffa27d;--warnbg:#4a2a1d;--bad:#ff8f80;--badbg:#4d2420;--coral:#ff8a62;--glow1:rgba(111,195,179,.14);--glow2:rgba(255,138,98,.12)}
+html,body{height:100%;margin:0;background:var(--bg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink)}
+body{display:flex;align-items:center;justify-content:center;overflow:hidden}
+.stage{position:relative;width:100%;height:100%;aspect-ratio:16/9;container-type:inline-size;overflow:hidden;background:radial-gradient(45% 55% at 12% 90%,var(--glow1),transparent),radial-gradient(45% 55% at 92% 10%,var(--glow2),transparent),var(--bg)}
+.card{position:absolute;inset:2.5cqw;background:var(--surface);border:1px solid var(--line);border-radius:2cqw;box-shadow:0 1cqw 4cqw rgba(90,60,30,.14)}
+.rs *{transition:none!important;animation:none!important}
+.ui{position:absolute;inset:0;transition:opacity .3s}.ui.out{opacity:0}
+.top{position:absolute;left:4cqw;top:3.2cqw;width:92cqw;height:4.5cqw;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+.wd{display:flex;align-items:center;gap:.9cqw}.wd b{width:1.4cqw;height:1.4cqw;border-radius:50%}.wd em{font-style:normal;font-size:1.7cqw;font-weight:600;margin-left:1cqw}
+.top u{width:.9cqw;height:.9cqw;border-radius:50%;background:var(--brand)}
+.top span{display:flex;align-items:center;gap:.8cqw;font-size:1.2cqw;font-weight:700;background:var(--strip);padding:.6cqw 1.4cqw;border-radius:99px}
+.panel{position:absolute;top:9cqw;height:43cqw;box-sizing:border-box;padding:2cqw;background:var(--panel);border-radius:1.6cqw}
+.p1{left:4cqw;width:38cqw}.p2{left:46cqw;width:50cqw}
+.lab{font-size:1.3cqw;letter-spacing:.08em;text-transform:uppercase;color:var(--brand);font-weight:800}.p2 .lab{color:var(--coral)}
+.dz{position:absolute;inset:5.5cqw 2cqw 2cqw;background:var(--surface);border:.2cqw dashed var(--coral);border-radius:1.2cqw;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.4cqw;transition:opacity .3s}
+.ic{width:6cqw;height:6cqw;border-radius:50%;background:var(--tint);display:grid;place-items:center}
+.ic svg{width:3cqw;height:3cqw;stroke:var(--brand)}
+.dz p{margin:0;font-size:1.5cqw;color:var(--muted);text-align:center;line-height:1.35}
+.btn{position:relative;overflow:hidden;height:5cqw;padding:0 3cqw;border:0;border-radius:1cqw;background:var(--brand);color:var(--brandink);font:600 1.7cqw system-ui,sans-serif;display:inline-flex;align-items:center;gap:1cqw;transition:transform .12s}
+.btn.press{transform:scale(.94)}
+.rip{position:absolute;left:50%;top:50%;width:2cqw;height:2cqw;margin:-1cqw;border-radius:50%;background:rgba(255,255,255,.55);opacity:0}
+.press .rip{animation:rip .5s ease-out}
+@keyframes rip{from{transform:scale(1);opacity:.8}to{transform:scale(12);opacity:0}}
+.paper{position:absolute;inset:5.5cqw 2cqw 2cqw;box-sizing:border-box;padding:2cqw;background:#fffdf7;color:#2a2a2a;border-radius:1cqw;box-shadow:0 .6cqw 2cqw rgba(0,0,0,.18);overflow:hidden;opacity:0;transform:translateY(8cqw) rotate(-2deg);transition:.5s cubic-bezier(.2,.8,.2,1)}
+.paper.in{opacity:1;transform:none}
+.ph{display:flex;justify-content:space-between;font-size:1.3cqw;border-bottom:.15cqw solid #ddd;padding-bottom:1cqw}
+.pt{font-size:1.3cqw;margin-top:1cqw;color:#666}
+.rx{font-size:4cqw;margin:1cqw 0;font-family:Georgia,serif;color:#e8704f}
+.l{font-family:Georgia,"Times New Roman",serif;font-style:italic;font-size:1.55cqw;padding:.7cqw .6cqw;margin-bottom:.8cqw;border-radius:.5cqw;transition:background .4s}
+.l.hit{background:rgba(232,112,79,.2)}
+.scan{position:absolute;left:0;right:0;top:0;height:.8cqw;background:linear-gradient(90deg,transparent,#e8704f,transparent);box-shadow:0 0 2cqw #e8704f;opacity:0}
+.scan.go{animation:sweep .7s linear forwards}
+@keyframes sweep{0%{top:0;opacity:1}90%{opacity:1}100%{top:calc(100% - 1cqw);opacity:0}}
+.head{display:flex;justify-content:space-between;align-items:center}
+.st{font-size:1.3cqw;font-weight:700;padding:.5cqw 1.2cqw;border-radius:99px;background:var(--strip);color:var(--ink)}
+.st.ok{background:var(--okbg);color:var(--ok)}.st.go{background:var(--warnbg);color:var(--coral)}
+.empty{position:absolute;inset:6cqw 2cqw 2cqw;display:grid;place-items:center;font-size:1.6cqw;color:var(--muted);transition:opacity .3s}
+.rows{margin-top:1.2cqw}
+.row{display:flex;justify-content:space-between;align-items:center;gap:1.5cqw;padding:1.2cqw 1.6cqw;background:var(--surface);border:1px solid var(--line);border-radius:1.2cqw;margin-top:1.2cqw;opacity:0;transform:translateY(1.5cqw);transition:.4s}
+.row.in{opacity:1;transform:none}
+.nm{font-size:1.9cqw;font-weight:700}.nm small{font-size:1.4cqw;font-weight:600;color:var(--brand);margin-left:.6cqw}
+.mt{font-size:1.4cqw;color:var(--muted);margin-top:.3cqw}
+.chips{display:flex;flex-direction:column;align-items:flex-end;gap:.5cqw}
+.chip{font-size:1.3cqw;font-weight:700;padding:.4cqw 1cqw;border-radius:99px;white-space:nowrap}
+.c-ok{background:var(--okbg);color:var(--ok)}.c-w{background:var(--warnbg);color:var(--warn)}.c-b{background:var(--badbg);color:var(--bad)}
+.sum{margin-top:1.6cqw;padding:1.1cqw 1.6cqw;border-radius:1.2cqw;background:var(--strip);color:var(--ink);font-size:1.35cqw;display:flex;justify-content:space-between;align-items:center;opacity:0;transition:opacity .4s}.sum span{display:flex;align-items:center;gap:.8cqw}.sum u{width:.9cqw;height:.9cqw;border-radius:50%;background:var(--bad)}.sum b{color:var(--brand)}
+.sum.in{opacity:1}
+.cur{position:absolute;left:0;top:0;width:3cqw;opacity:0;pointer-events:none;filter:drop-shadow(0 .3cqw .4cqw rgba(0,0,0,.35));z-index:5}
+.cur svg{display:block;width:100%;transform-origin:10% 10%;transition:transform .12s}
+.cur.click svg{transform:scale(.8)}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="ui" id="ui">
+    <div class="card"></div>
+    <div class="top"><div class="wd"><b style="background:#c85a4f"></b><b style="background:#ee957f"></b><b style="background:#5b8a82"></b><em>MedCheck</em></div><span><u></u>Live analysis</span></div>
+
+    <div class="panel p1">
+      <div class="lab">Prescription</div>
+      <div class="dz" id="dz">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg></div>
+        <p>Photo or PDF of your prescription</p>
+        <button class="btn" id="btn">Upload Prescription<span class="rip"></span></button>
+      </div>
+      <div class="paper" id="paper">
+        <div class="ph"><b>City Clinic</b><span>Dr. A. Mehta · 07 Nov 2026</span></div>
+        <div class="pt">Patient: R. Sharma, 72 y</div>
+        <div class="rx">℞</div>
+        <div class="l">1. Tab Metformin 500 mg — 1-0-1 — after food</div>
+        <div class="l">2. Tab Warfarin 5 mg — 0-0-1</div>
+        <div class="l">3. Tab Aspirin 75 mg — 0-1-0</div>
+        <div class="scan" id="scan"></div>
+      </div>
+    </div>
+
+    <div class="panel p2">
+      <div class="head"><div class="lab">Analysis</div><div class="st" id="st">Waiting for upload</div></div>
+      <div class="empty" id="empty">No prescription uploaded yet</div>
+      <div class="rows" id="rows">
+        <div class="row"><div><div class="nm">Metformin<small>500 mg</small></div><div class="mt">1 tablet · twice daily · after food</div></div><div class="chips"><span class="chip c-ok">✓ Dose OK</span></div></div>
+        <div class="row"><div><div class="nm">Warfarin<small>5 mg</small></div><div class="mt">1 tablet · once daily · night</div></div><div class="chips"><span class="chip c-w">⚠ High dose for age 72</span><span class="chip c-b">⛔ Aspirin interaction</span></div></div>
+        <div class="row"><div><div class="nm">Aspirin<small>75 mg</small></div><div class="mt">1 tablet · once daily · morning</div></div><div class="chips"><span class="chip c-w">⚠ Bleeding risk</span></div></div>
+      </div>
+      <div class="sum" id="sum"><span><u></u>3 drugs found · 2 flags</span><b>Pharmacist review advised</b></div>
+    </div>
+  </div>
+
+  <div class="cur" id="cur"><svg viewBox="0 0 24 24"><path d="M3 2l17 8.5-7.2 2.3L9.8 20z" fill="#fff" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s),stage=$('#stage'),cur=$('#cur'),btn=$('#btn');
+const rows=[...document.querySelectorAll('.row')],lines=[...document.querySelectorAll('.l')];
+const timers=[];
+const T=(ms,fn)=>{const id=setTimeout(fn,ms);timers.push(id);return id;};
+function clearTimers(){timers.forEach(clearTimeout);timers.length=0;}
+function center(el){const s=stage.getBoundingClientRect(),r=el.getBoundingClientRect();return[r.left-s.left+r.width*.5,r.top-s.top+r.height*.5]}
+function move(x,y,d){cur.style.transition=`transform ${d}ms cubic-bezier(.65,0,.35,1),opacity .25s`;cur.style.transform=`translate(${x}px,${y}px)`}
+function setSt(t,c){const e=$('#st');e.textContent=t;e.className='st '+(c||'')}
+function reset(){
+  clearTimers();
+  stage.classList.add('rs');
+  $('#ui').classList.remove('out');
+  $('#dz').style.opacity=1;$('#paper').classList.remove('in');$('#scan').classList.remove('go');
+  $('#empty').style.opacity=1;$('#sum').classList.remove('in');
+  rows.forEach(r=>r.classList.remove('in'));lines.forEach(l=>l.classList.remove('hit'));
+  btn.classList.remove('press');cur.classList.remove('click');
+  setSt('Waiting for upload');
+  const w=stage.clientWidth;cur.style.opacity=0;cur.style.transform=`translate(${w*.85}px,${w*.5}px)`;
+  void stage.offsetWidth;stage.classList.remove('rs');
+}
+function run(){
+  reset();
+  const [bx,by]=center(btn);
+  T(100,()=>cur.style.opacity=1);
+  T(250,()=>move(bx-4,by-4,1100));
+  T(1400,()=>{btn.classList.add('press');cur.classList.add('click')});
+  T(1560,()=>{btn.classList.remove('press');cur.classList.remove('click');$('#dz').style.opacity=0;$('#paper').classList.add('in');setSt('Reading…','go')});
+  T(1800,()=>{move(bx+40,by+50,500);cur.style.opacity=0});
+  T(2000,()=>$('#scan').classList.add('go'));
+  T(2700,()=>{lines.forEach(l=>l.classList.add('hit'));$('#empty').style.opacity=0;setSt('Analyzed ✓','ok')});
+  [2800,3100,3400].forEach((t,i)=>T(t,()=>rows[i].classList.add('in')));
+  T(3800,()=>$('#sum').classList.add('in'));
+  T(4700,()=>$('#ui').classList.add('out'));
+  T(5000,run);
+}
+window.addEventListener('message', e => {
+  if (e.data && (e.data.type === 'restart' || e.data.type === 'play')) {
+    run();
+  }
+});
+run();
+</script>
+</body>
+</html>

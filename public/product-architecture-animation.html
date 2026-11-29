@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Medcheck teardown – cream theme preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f1e6;--fg:#1c2a28;--muted:#5b605d;--chip:#e8e1d2;--accent:#b9452a;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101615;--fg:#eef0ea;--muted:#8d9a96;--chip:#1f2a28}}
+:root[data-theme="dark"]{--bg:#101615;--fg:#eef0ea;--muted:#8d9a96;--chip:#1f2a28}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--bg);color:var(--fg);font:14px "IBM Plex Sans",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+#wrap{position:relative;flex:none;overflow:hidden;margin:0;border-radius:0}
+#stage{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:0 0;
+  background:linear-gradient(rgba(120,110,90,.06) 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,rgba(120,110,90,.06) 1px,transparent 1px) 0 0/48px 48px,radial-gradient(ellipse 60% 30% at 98% 6%,rgba(240,165,140,.22),transparent 70%),radial-gradient(ellipse 60% 30% at 2% 94%,rgba(150,215,200,.26),transparent 70%),radial-gradient(ellipse 62% 36% at 46% 43%,#fffdf8 0%,#fbf7ee 55%,#f3ede0 100%);overflow:hidden}
+#c{position:absolute;left:0;top:0;width:1080px;height:1920px}
+#svg{position:absolute;left:0;top:0}
+.lab{position:absolute;left:704px;width:336px;display:none}
+.lab .m{overflow:hidden}
+.num{font:600 28px/30px "IBM Plex Mono",monospace;letter-spacing:1px;color:#b9452a}
+.nm{font:600 28px/34px "IBM Plex Sans",system-ui,sans-serif;color:#1c2a28}
+.sp{margin-top:6px;font:400 20px/26px "IBM Plex Mono",monospace;color:#5b605d}
+#title{position:absolute;left:72px;top:1726px;display:none}
+#bar{width:96px;height:6px;background:#b9452a;transform-origin:left}
+#tt{margin-top:18px;font:600 58px/64px "IBM Plex Sans",system-ui,sans-serif;color:#1c2a28;letter-spacing:-.5px;white-space:nowrap}
+#tt span.o{display:inline-block;overflow:hidden;vertical-align:top;height:64px}
+#tt span.i{display:inline-block}
+#sub{margin-top:8px;font:400 22px/26px "IBM Plex Mono",monospace;color:#5b605d;letter-spacing:3px}
+#ctl{flex:none;display:flex;align-items:center;gap:12px;width:min(100%,560px);padding:10px 14px;box-sizing:border-box}
+button{background:var(--chip);color:var(--fg);border:0;border-radius:6px;padding:7px 14px;font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input[type=range]{flex:1;accent-color:#b9452a}
+#fl{font:12px "IBM Plex Mono",monospace;color:var(--muted);min-width:64px;text-align:right}
+#note{flex:none;color:var(--muted);font-size:12px;padding:0 14px 8px;text-align:center;max-width:560px}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+  <canvas id="c" width="720" height="1280"></canvas>
+  <svg id="svg" width="1080" height="1920"></svg>
+  <div id="labels"></div>
+  <div id="title"><div id="bar"></div><div id="tt"></div><div id="sub">MEDCHECK</div></div>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+const W=1080,H=1920,FPS=30,DUR=150,OR=0xd9623f;
+const PARTS=[
+ {n:'01',t:'PaddleOCR',s:'Text detection + recognition'},
+ {n:'02',t:'Qwen VL',s:'Reads layout + handwriting'},
+ {n:'03',t:'MedGemma + RxNorm',s:'Maps drug names to RxNorm'},
+ {n:'04',t:'Lynx Hallucination Guard',s:'Checks answers vs. source'}];
+const SW=1.5,SD=1.05,THICK=[.10,.12,.07,.18],GAP=1.3,SEAT=.004;
+const REST=[];{let top=(THICK.reduce((a,b)=>a+b,0)+SEAT*3)/2;THICK.forEach(t=>{REST.push(top-t/2);top-=t+SEAT;});}
+const START=i=>22+10*i,LAND=i=>START(i)+6;
+const zeta=17.5/(2*Math.sqrt(220)),wn=Math.sqrt(220),wd=wn*Math.sqrt(1-zeta*zeta);
+const spr=t=>t<=0?0:1-Math.exp(-zeta*wn*t)*(Math.cos(wd*t)+(zeta*wn/wd)*Math.sin(wd*t));
+const cl=x=>Math.min(1,Math.max(0,x)),eo=t=>1-Math.pow(1-cl(t),3);
+const eioc=t=>{t=cl(t);return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;};
+const eios=t=>-(Math.cos(Math.PI*cl(t))-1)/2;
+const lerp=THREE.MathUtils.lerp,rad=THREE.MathUtils.degToRad;
+const layerY=(i,f)=>REST[i]+(1.5-i)*GAP*spr((f-START(i))/FPS);
+
+function applyCam(cam,f){
+  const pull=eioc(f/52),orb=eios(f/(DUR-1));
+  const az=rad(lerp(6,-4,orb)),el=rad(22),d=lerp(9.5,15.5,pull);
+  cam.fov=2*Math.atan(Math.tan(rad(14))*H/1920)*180/Math.PI;cam.aspect=W/H;cam.near=1;cam.far=60;
+  cam.position.set(d*Math.cos(el)*Math.sin(az),d*Math.sin(el),d*Math.cos(el)*Math.cos(az));
+  cam.lookAt(0,0,0);
+  cam.setViewOffset(W,H,lerp(0,170,pull),lerp(0,130,pull),W,H);
+  cam.updateProjectionMatrix();cam.updateMatrixWorld();
+}
+
+/* ---------- renderer + scene ---------- */
+const glc=document.createElement('canvas');
+const renderer=new THREE.WebGLRenderer({canvas:glc,antialias:true,alpha:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(1);renderer.setSize(720,1280,false);
+renderer.setClearColor(0,0);
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.VSMShadowMap;
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera();
+
+// studio environment: dark room + softboxes
+{
+  const es=new THREE.Scene();
+  es.add(new THREE.Mesh(new THREE.SphereGeometry(12,32,16),new THREE.MeshBasicMaterial({color:0x77736b,side:THREE.BackSide})));
+  const panel=(w,h,p,c)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide}));m.position.set(...p);m.lookAt(0,0,0);es.add(m);};
+  panel(7,7,[0,8,0],new THREE.Color(6,6,6));
+  panel(3,7,[-8,2,5],new THREE.Color(4,4,4.2));
+  panel(1.6,7,[8,1,-2],new THREE.Color(3,3,3.2));
+  panel(5,2,[0,1,-9],new THREE.Color(4,2.2,1.6));
+  const pm=new THREE.PMREMGenerator(renderer);
+  scene.environment=pm.fromScene(es,.04).texture;
+}
+const key=new THREE.DirectionalLight(0xfff1e0,1.35);key.position.set(-3.5,7,4.5);key.castShadow=true;
+key.shadow.mapSize.set(1024,1024);Object.assign(key.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:1,far:20});
+key.shadow.radius=7;key.shadow.blurSamples=16;key.shadow.bias=-.0005;scene.add(key);
+const rim=new THREE.DirectionalLight(0xf0a58c,1.2);rim.position.set(4,2.5,-5);scene.add(rim);
+const fill=new THREE.DirectionalLight(0xcfe8e2,.35);fill.position.set(5,1,6);scene.add(fill);
+
+/* ---------- geometry helpers ---------- */
+const orange=new THREE.MeshStandardMaterial({color:OR,emissive:0xc8452a,emissiveIntensity:.8,roughness:.4});
+const cream=new THREE.MeshStandardMaterial({color:0xf6f0e4,roughness:.35,emissive:0xf6f0e4,emissiveIntensity:.15});
+function slab(t,mat,r=.06){
+  const b=Math.min(.02,t*.22),w=SW-2*b,d=SD-2*b,x=-w/2,y=-d/2,s=new THREE.Shape();
+  s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+d-r);
+  s.quadraticCurveTo(x+w,y+d,x+w-r,y+d);s.lineTo(x+r,y+d);s.quadraticCurveTo(x,y+d,x,y+d-r);
+  s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);
+  const g=new THREE.ExtrudeGeometry(s,{depth:t-2*b,bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelSegments:3,curveSegments:8});
+  g.translate(0,0,-(t-2*b)/2);g.rotateX(-Math.PI/2);
+  const m=new THREE.Mesh(g,mat);m.castShadow=m.receiveShadow=true;return m;
+}
+const bx=(w,h,d,mat,x,y,z,cast)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.receiveShadow=true;m.castShadow=!!cast;return m;};
+const cy=(r,h,mat,x,y,z)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,48),mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;return m;};
+function brushed(){
+  const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');
+  g.fillStyle='#666';g.fillRect(0,0,512,512);let s=1337;const r=()=>((s=(s*1664525+1013904223)>>>0)/4294967296);
+  for(let i=0;i<2500;i++){const v=Math.floor(80+r()*70);g.fillStyle='rgba('+v+','+v+','+v+','+(.25+r()*.4)+')';g.fillRect(0,r()*512,512,1);}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;
+}
+
+/* ---------- the four layers ---------- */
+const groups=[];
+{ // 01 glass
+  const t=THICK[0],g=new THREE.Group(),top=t/2;
+  g.add(slab(t,new THREE.MeshPhysicalMaterial({color:0x1f4a45,roughness:.14,clearcoat:1,clearcoatRoughness:.05})));
+  const tx=new THREE.MeshStandardMaterial({color:0xf4efe3,emissive:0xf4efe3,emissiveIntensity:.25,roughness:.5});
+  [.95,1.15,.7,1.05,.55,.85].forEach((w,k)=>g.add(bx(w,.006,.032,tx,-.62+w/2,top+.003,-.34+k*.13)));
+  const cx=-.62+.575,cz=-.21,fw=1.27,fd=.09;
+  g.add(bx(fw,.008,.008,orange,cx,top+.004,cz-fd/2));g.add(bx(fw,.008,.008,orange,cx,top+.004,cz+fd/2));
+  g.add(bx(.008,.008,fd,orange,cx-fw/2,top+.004,cz));g.add(bx(.008,.008,fd,orange,cx+fw/2,top+.004,cz));
+  groups.push(g);
+}
+{ // 02 aluminium + lens
+  const t=THICK[1],g=new THREE.Group(),top=t/2;
+  g.add(slab(t,new THREE.MeshStandardMaterial({color:0xcfcac0,metalness:1,roughness:1,roughnessMap:brushed()})));
+  const steel=new THREE.MeshStandardMaterial({color:0x2c5f58,metalness:1,roughness:.3});
+  const lg=new THREE.MeshPhysicalMaterial({color:0x07100f,roughness:.04,metalness:.3,clearcoat:1,clearcoatRoughness:.02});
+  g.add(cy(.34,.05,steel,-.3,top+.025,0));g.add(cy(.27,.056,lg,-.3,top+.028,0));
+  g.add(cy(.09,.06,new THREE.MeshStandardMaterial({color:0x0b2a27,emissive:0x2f8f80,emissiveIntensity:.5,roughness:.2}),-.3,top+.03,0));
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.29,.009,12,72),orange);ring.rotation.x=Math.PI/2;ring.position.set(-.3,top+.053,0);g.add(ring);
+  const sl=new THREE.MeshStandardMaterial({color:0x3b3a37,roughness:.8,metalness:.4});
+  g.add(bx(.34,.01,.04,sl,.42,top+.004,-.12));g.add(bx(.34,.01,.04,sl,.42,top+.004,.02));g.add(bx(.2,.01,.04,sl,.35,top+.004,.16));
+  groups.push(g);
+}
+{ // 03 PCB
+  const t=THICK[2],g=new THREE.Group(),top=t/2;
+  g.add(slab(t,new THREE.MeshPhysicalMaterial({color:0xa63f2a,roughness:.5,metalness:.1,clearcoat:.4,clearcoatRoughness:.4}),.04));
+  const bk=new THREE.MeshStandardMaterial({color:0x17120f,roughness:.35,metalness:.3});
+  const gd=new THREE.MeshStandardMaterial({color:0xd4a53a,metalness:1,roughness:.3});
+  const tn=new THREE.MeshStandardMaterial({color:0xf0e6d2,roughness:.6});
+  g.add(bx(.5,.045,.5,bk,.05,top+.0225,-.04,1));g.add(bx(.04,.006,.04,orange,-.15,top+.048,-.24));
+  g.add(bx(.28,.03,.2,bk,-.5,top+.015,.25,1));
+  for(let k=0;k<8;k++)g.add(bx(.07,.006,.05,gd,-.6+k*.17,top+.003,SD/2-.07));
+  [-.1,0,.1].forEach(z=>g.add(bx(.4,.003,.012,gd,.55,top+.0015,z)));
+  [[.55,.3],[.65,.3],[.45,-.32]].forEach(p=>g.add(bx(.07,.04,.045,tn,p[0],top+.02,p[1],1)));
+  groups.push(g);
+}
+{ // 04 guard base
+  const t=THICK[3],g=new THREE.Group(),top=t/2;
+  g.add(slab(t,new THREE.MeshStandardMaterial({color:0x1b2523,metalness:.85,roughness:.5}),.08));
+  g.add(bx(SW-.16,.012,SD-.16,new THREE.MeshStandardMaterial({color:0x121a19,roughness:.85,metalness:.2}),0,top+.006,0));
+  const fw=SW-.3,fd=SD-.3,y=top+.014;
+  g.add(bx(fw,.008,.012,orange,0,y,-fd/2));g.add(bx(fw,.008,.012,orange,0,y,fd/2));
+  g.add(bx(.012,.008,fd,orange,-fw/2,y,0));g.add(bx(.012,.008,fd,orange,fw/2,y,0));
+  const s=new THREE.Shape();s.moveTo(0,.22);s.lineTo(.18,.14);s.lineTo(.18,-.02);s.quadraticCurveTo(.18,-.16,0,-.24);
+  s.quadraticCurveTo(-.18,-.16,-.18,-.02);s.lineTo(-.18,.14);s.closePath();
+  const sh=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:.012,bevelEnabled:false}),cream);
+  sh.rotation.x=-Math.PI/2;sh.position.set(0,top+.012,0);g.add(sh);
+  groups.push(g);
+}
+groups.forEach(g=>scene.add(g));
+function pose(f){groups.forEach((g,i)=>g.position.y=layerY(i,f));applyCam(cam,f);}
+
+/* ---------- overlay ---------- */
+const NS='http://www.w3.org/2000/svg',svg=document.getElementById('svg'),labels=document.getElementById('labels');
+const els=PARTS.map((p,i)=>{
+  const path=document.createElementNS(NS,'path');path.setAttribute('stroke','#8f9794');path.setAttribute('stroke-width','1.5');
+  path.setAttribute('fill','none');path.setAttribute('pathLength','1');path.setAttribute('stroke-dasharray','1 1');
+  const dot=document.createElementNS(NS,'circle');dot.setAttribute('fill','#fffdf8');dot.setAttribute('stroke','#1f4a45');dot.setAttribute('stroke-width','2');
+  svg.appendChild(path);svg.appendChild(dot);
+  const lab=document.createElement('div');lab.className='lab';
+  lab.innerHTML='<div class="m" style="height:30px"><div class="num">'+p.n+'</div></div><div class="m" style="margin-top:4px"><div class="nm">'+p.t+'</div></div><div class="sp">'+p.s+'</div>';
+  labels.appendChild(lab);
+  return {path,dot,lab,num:lab.children[0].firstChild,nm:lab.children[1].firstChild,sp:lab.children[2]};
+});
+const tt=document.getElementById('tt');
+const chars=[...'Product Architecture'].map(ch=>{
+  const o=document.createElement('span');o.className='o';const i=document.createElement('span');i.className='i';
+  i.textContent=ch===' '?'\u00a0':ch;o.appendChild(i);tt.appendChild(o);return i;});
+const titleEl=document.getElementById('title'),barEl=document.getElementById('bar'),subEl=document.getElementById('sub');
+const sprDot=t=>Math.min(1.25,1-Math.exp(-7*t)*(Math.cos(Math.sqrt(260-49)*t)+7/Math.sqrt(211)*Math.sin(Math.sqrt(211)*t)));
+const my=r=>'translateY('+(1-r)*110+'%)';
+
+function overlay(f){
+  PARTS.forEach((p,i)=>{
+    const e=els[i],lf=f-LAND(i);
+    if(lf<0){e.path.style.display=e.dot.style.display='none';e.lab.style.display='none';return;}
+    e.path.style.display=e.dot.style.display='';e.lab.style.display='block';
+    const v=new THREE.Vector3(SW/2,layerY(i,f),SD/2).project(cam);
+    const dx=(v.x*.5+.5)*W,dy=(1-(v.y*.5+.5))*H,ey=dy-26;
+    e.path.setAttribute('d','M'+dx+' '+dy+' L'+(dx+26)+' '+ey+' L'+690+' '+ey);
+    e.path.setAttribute('stroke-dashoffset',1-eo(lf/10));
+    e.dot.setAttribute('cx',dx);e.dot.setAttribute('cy',dy);e.dot.setAttribute('r',6*sprDot(lf/FPS*1.0));
+    e.lab.style.top=(ey-15)+'px';
+    e.num.style.transform=my(eo((lf-9)/7));e.nm.style.transform=my(eo((lf-12)/8));
+    e.sp.style.clipPath='inset(0 '+(1-eo((lf-16)/10))*100+'% 0 0)';
+  });
+  const T0=84;
+  titleEl.style.display=f>=T0?'block':'none';
+  if(f>=T0){
+    barEl.style.transform='scaleX('+eo((f-T0)/10)+')';
+    chars.forEach((c,k)=>c.style.transform=my(eo((f-(T0+8+k*.9))/7)));
+    subEl.style.clipPath='inset(0 '+(1-eo((f-(T0+30))/12))*100+'% 0 0)';
+  }
+}
+
+/* ---------- frame render with temporal supersampling ---------- */
+const c2=document.getElementById('c'),ctx=c2.getContext('2d');
+let playing=true;
+function draw(f){
+  const N=playing?8:14,SH=.6;
+  ctx.clearRect(0,0,720,1280);
+  for(let k=0;k<N;k++){
+    pose(f+((k+.5)/N-.5)*SH);renderer.render(scene,cam);
+    ctx.globalAlpha=1/(k+1);ctx.drawImage(glc,0,0);
+  }
+  ctx.globalAlpha=1;pose(f);overlay(f);
+}
+
+/* ---------- controls ---------- */
+const wrap=document.getElementById('wrap'),stage=document.getElementById('stage');
+function fit(){
+  const s=Math.min(innerWidth/W,innerHeight/H);
+  wrap.style.width=W*s+'px';wrap.style.height=H*s+'px';stage.style.transform='scale('+s+')';
+}
+addEventListener('resize',fit);fit();
+let t0=performance.now(),cur=0;
+const HOLD=24;
+function loop(now){
+  if(playing){cur=Math.min(DUR-1,((now-t0)/1000*FPS)%(DUR+HOLD));draw(cur);}
+  requestAnimationFrame(loop);
+}
+window.addEventListener('message', e => {
+  if (e.data && (e.data.type === 'restart' || e.data.type === 'play')) {
+    t0 = performance.now();
+    cur = 0;
+    draw(0);
+  }
+});
+draw(0);requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

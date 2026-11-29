@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100%" height="100%">
+  <!-- Squircle Background without white outside borders -->
+  <rect width="100" height="100" rx="30" fill="#0f5e59" />
+  
+  <!-- Outer Medical Cross Outline -->
+  <path 
+    d="M 37.5,24 
+       H 62.5 
+       V 37.5 
+       H 76 
+       V 62.5 
+       H 62.5 
+       V 76 
+       H 37.5 
+       V 62.5 
+       H 24 
+       V 37.5 
+       H 37.5 
+       Z" 
+    fill="none" 
+    stroke="#ffffff" 
+    stroke-width="6.5" 
+    stroke-linejoin="miter" 
+    stroke-linecap="square"
+  />
+  
+  <!-- Continuous Heartbeat / ECG Wave through Center -->
+  <path 
+    d="M 24,50 
+       H 42 
+       L 45.5,53.5 
+       L 49.5,41 
+       L 53.5,57.5 
+       L 56.5,50 
+       H 76" 
+    fill="none" 
+    stroke="#ffffff" 
+    stroke-width="6.5" 
+    stroke-linecap="square" 
+    stroke-linejoin="round"
+  />
+</svg>

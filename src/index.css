@@ -1,0 +1,290 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --radius: 0.875rem;
+
+  /* Exact sRGB Fallbacks + OKLCH tokens from Lovable */
+  --background: #fdf8f3;
+  --background: oklch(98.2% 0.009 75);
+
+  --foreground: #003636;
+  --foreground: oklch(30% 0.055 195);
+
+  --card: #fffdfb;
+  --card: oklch(99.6% 0.004 80);
+
+  --card-foreground: #003636;
+  --card-foreground: oklch(30% 0.055 195);
+
+  --popover: #fffdfb;
+  --popover: oklch(99.6% 0.004 80);
+
+  --popover-foreground: #003636;
+  --popover-foreground: oklch(30% 0.055 195);
+
+  --primary: #00544d;
+  --primary: oklch(40% 0.075 185);
+
+  --primary-foreground: #fdfaf4;
+  --primary-foreground: oklch(98.5% 0.008 80);
+
+  --secondary: #f4ede4;
+  --secondary: oklch(95% 0.014 75);
+
+  --secondary-foreground: #003b3b;
+  --secondary-foreground: oklch(32% 0.055 195);
+
+  --muted: #f5efe7;
+  --muted: oklch(95.5% 0.012 75);
+
+  --muted-foreground: #4b5f63;
+  --muted-foreground: oklch(47% 0.025 210);
+
+  --accent: #caf2e6;
+  --accent: oklch(93% 0.045 175);
+
+  --accent-foreground: #004942;
+  --accent-foreground: oklch(36% 0.075 185);
+
+  --destructive: #c53829;
+  --destructive: oklch(55% 0.18 30);
+
+  --destructive-foreground: #fdfaf4;
+  --destructive-foreground: oklch(98.5% 0.008 80);
+
+  --border: #e9e2d9;
+  --border: oklch(91.5% 0.014 75);
+
+  --input: #e4ddd3;
+  --input: oklch(90% 0.016 75);
+
+  --ring: #2e8178;
+  --ring: oklch(55% 0.08 185);
+
+  --panel: #f4f0eb;
+  --panel: oklch(95.8% 0.008 75);
+
+  --panel-strong: #eee9e1;
+  --panel-strong: oklch(93.5% 0.012 75);
+
+  --mint: #bef0e1;
+  --mint: oklch(91.5% 0.055 175);
+
+  --mint-foreground: #004c45;
+  --mint-foreground: oklch(37% 0.075 185);
+
+  --coral: #ec663b;
+  --coral: oklch(67% 0.175 38);
+
+  --coral-foreground: #fffbf8;
+  --coral-foreground: oklch(99% 0.006 60);
+
+  --coral-soft: #ffe7dd;
+  --coral-soft: oklch(95% 0.035 40);
+
+  --danger: #ba3728;
+  --danger: oklch(53% 0.17 30);
+
+  --danger-soft: #ffe9e6;
+  --danger-soft: oklch(95.5% 0.03 25);
+
+  --success: #228f61;
+  --success: oklch(58% 0.12 160);
+
+  --success-soft: #d9f7e5;
+  --success-soft: oklch(95% 0.04 160);
+
+  --warning: #d37812;
+  --warning: oklch(66% 0.15 60);
+
+  --warning-soft: #fff0d4;
+  --warning-soft: oklch(96% 0.04 80);
+
+  --ink: #00544d;
+  --ink: oklch(40% 0.075 185);
+
+  --ink-foreground: #eff8f2;
+  --ink-foreground: oklch(97% 0.012 160);
+
+  --shadow-soft-value: 0 1px 2px rgba(0, 54, 54, 0.04), 0 8px 24px -12px rgba(0, 54, 54, 0.1);
+  --shadow-soft-value: 0 1px 2px oklch(30% 0.05 195 / 0.04), 0 8px 24px -12px oklch(30% 0.05 195 / 0.1);
+
+  --shadow-float-value: 0 2px 6px rgba(0, 54, 54, 0.05), 0 20px 40px -20px rgba(0, 54, 54, 0.2);
+  --shadow-float-value: 0 2px 6px oklch(30% 0.05 195 / 0.05), 0 20px 40px -20px oklch(30% 0.05 195 / 0.2);
+
+  --shadow-coral-value: 0 10px 24px -10px rgba(236, 102, 59, 0.55);
+  --shadow-coral-value: 0 10px 24px -10px oklch(67% 0.175 38 / 0.55);
+}
+
+@layer base {
+  body {
+    background-color: #fdf8f3;
+    background-color: var(--background);
+    color: #003636;
+    color: var(--foreground);
+    font-family: 'Figtree', Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+}
+
+.grid-paper {
+  background-image: linear-gradient(rgba(0, 54, 54, 0.04) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(0, 54, 54, 0.04) 1px, transparent 1px);
+  background-image: linear-gradient(oklch(30% 0.05 195 / 0.05) 1px, transparent 1px),
+                    linear-gradient(90deg, oklch(30% 0.05 195 / 0.05) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.surface {
+  background-color: #fffdfb;
+  background-color: var(--card);
+  border-radius: calc(var(--radius) + 8px);
+  box-shadow: 0 1px 2px rgba(0, 54, 54, 0.04), 0 8px 24px -12px rgba(0, 54, 54, 0.1);
+  box-shadow: var(--shadow-soft-value);
+}
+
+.eyebrow {
+  font-family: 'Lexend', 'Figtree', sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.shadow-float {
+  box-shadow: 0 2px 6px rgba(0, 54, 54, 0.05), 0 20px 40px -20px rgba(0, 54, 54, 0.2);
+  box-shadow: var(--shadow-float-value);
+}
+
+.shadow-coral {
+  box-shadow: 0 10px 24px -10px rgba(236, 102, 59, 0.55);
+  box-shadow: var(--shadow-coral-value);
+}
+
+.shadow-soft {
+  box-shadow: 0 1px 2px rgba(0, 54, 54, 0.04), 0 8px 24px -12px rgba(0, 54, 54, 0.1);
+  box-shadow: var(--shadow-soft-value);
+}
+
+/* Explicit Fail-Proof Color Utilities & Component Classes (Sampled from mdai91.lovable.app screenshots) */
+.navbar-pill {
+  background-color: rgba(255, 253, 251, 0.96) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  backdrop-filter: blur(12px) !important;
+  border: 1px solid #e9e2d9 !important;
+  box-shadow: 0 2px 6px rgba(0, 54, 54, 0.05), 0 20px 40px -20px rgba(0, 54, 54, 0.2) !important;
+}
+
+.btn-coral,
+.bg-coral {
+  background-color: #ec663b !important;
+  color: #ffffff !important;
+}
+
+.shadow-coral,
+.btn-coral {
+  box-shadow: 0 10px 24px -10px rgba(236, 102, 59, 0.55) !important;
+}
+
+.btn-coral:hover,
+.bg-coral:hover {
+  background-color: #e0582d !important;
+}
+
+.text-coral {
+  color: #ec663b !important;
+}
+
+.bg-coral-soft {
+  background-color: #ffe7dd !important;
+  color: #c94f27 !important;
+}
+
+.bg-mint,
+.badge-mint {
+  background-color: #bef0e1 !important;
+  color: #004c45 !important;
+}
+
+.text-mint-foreground {
+  color: #004c45 !important;
+}
+
+.bg-ink {
+  background-color: #00544d !important;
+  color: #eff8f2 !important;
+}
+
+.bg-panel-strong {
+  background-color: #eee9e1 !important;
+}
+
+.bg-panel {
+  background-color: #f4f0eb !important;
+}
+
+.border-panel-strong {
+  border-color: #e4ddd3 !important;
+}
+
+.bg-card {
+  background-color: #fffdfb !important;
+}
+
+.bg-canvas {
+  background-color: #fdf8f3 !important;
+}
+
+.btn-secondary-pill {
+  background-color: #eee9e1 !important;
+  color: #003b3b !important;
+  border: 1px solid #e9e2d9 !important;
+}
+
+.btn-secondary-pill:hover {
+  background-color: #e4ddd3 !important;
+}
+
+/* Custom Scrollbar for Clinical Precision */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--panel, #f4f0eb);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border, #e9e2d9);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--primary, #00544d);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-rise {
+  animation: rise 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media print {
+  body {
+    background: white !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
