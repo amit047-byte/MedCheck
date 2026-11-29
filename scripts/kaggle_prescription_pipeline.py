@@ -47,7 +47,11 @@ if HF_TOKEN and HF_TOKEN != "your_huggingface_token_here":
     login(token=HF_TOKEN)
 
 if NGROK_AUTH_TOKEN and NGROK_AUTH_TOKEN != "your_ngrok_token_here":
-    ngrok.set_auth_token(NGROK_AUTH_TOKEN)
+    try:
+        ngrok.set_auth_token(NGROK_AUTH_TOKEN)
+    except Exception:
+        # Ignore if authtoken is already configured in ~/.config/ngrok/ngrok.yml
+        pass
 
 # ---------------------------------------------------------------------------
 # CELL 3: HARDWARE & MODELS
