@@ -204,15 +204,30 @@ def scan_prescription(req: ScanRequest):
         raise HTTPException(status_code=500, detail=str(err))
 
 # ---------------------------------------------------------------------------
-# CELL 7: RUN SERVER & OUTPUT VERCEL CONFIGURATION
+# CELL 7: RUN SERVER & OUTPUT VERCEL CONFIGURATION (Auto-Port Cleanup)
 # ---------------------------------------------------------------------------
 def main():
-    import sys, subprocess
+    import os, time, sys, subprocess
+
+    # 1. Automatically kill any previous Uvicorn process holding port 8000
+    os.system("fuser -k 8000/tcp 2>/dev/null || true")
+    time.sleep(1)
+
     for pkg in ["pyngrok", "uvicorn", "nest_asyncio"]:
         try:
             __import__(pkg)
         except ImportError:
             subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", pkg])
+
+    import uvicorn
+    import nest_asyncio
+    from pyngrok import ngrok
+
+    # Disconnect any hanging ngrok tunnels from previous runs
+    try:
+        ngrok.kill()
+    except Exception:
+        pass
 
     nest_asyncio.apply()
     port = 8000
